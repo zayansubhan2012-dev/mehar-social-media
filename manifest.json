@@ -1,0 +1,16 @@
+{
+  "name": "Mehar",
+  "short_name": "Mehar",
+  "description": "Connect with your world on Mehar",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#0f0f13",
+  "theme_color": "#f43f5e",
+  "icons": [
+    {
+      "src": "https://flaticon.com",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}
