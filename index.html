@@ -1,0 +1,258 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Mehar</title>
+  <style>
+    :root {
+      --bg: #0b0d12;
+      --card: #131722;
+      --text: #f3f5f9;
+      --muted: #9aa3b2;
+      --accent: #4f8cff;
+      --border: #252c3d;
+      --err: #ff5c77;
+      --ok: #2ecc71;
+    }
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      display: grid;
+      place-items: center;
+      padding: 16px;
+    }
+    .box {
+      width: 100%;
+      max-width: 440px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 24px;
+    }
+    h1 { margin: 0 0 6px; font-size: 24px; }
+    p.sub { margin: 0 0 18px; color: var(--muted); font-size: 14px; }
+    input, button {
+      width: 100%;
+      padding: 11px 12px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      font-size: 14px;
+      margin-bottom: 10px;
+    }
+    input { background: var(--bg); color: var(--text); }
+    button {
+      background: var(--accent);
+      color: #fff;
+      border: none;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    button.ghost {
+      background: transparent;
+      border: 1px solid var(--border);
+      color: var(--text);
+    }
+    .row { display: flex; gap: 8px; }
+    .status { font-size: 13px; min-height: 18px; margin-top: 4px; color: var(--muted); }
+    .err { color: var(--err); }
+    .ok { color: var(--ok); }
+    .hidden { display: none; }
+    .avatar {
+      width: 72px; height: 72px; border-radius: 50%;
+      object-fit: cover; border: 2px solid var(--accent);
+      display: block; margin: 0 auto 12px;
+    }
+  </style>
+</head>
+<body>
+  <div class="box">
+    <h1>Mehar</h1>
+    <p class="sub" id="subtitle">Sign in or create your account</p>
+
+    <div id="authView">
+      <input id="emailInput" type="email" placeholder="Email" autocomplete="email" />
+      <input id="passwordInput" type="password" placeholder="Password (6+ chars)" autocomplete="current-password" />
+      <div class="row">
+        <button id="loginBtn" type="button">Log In</button>
+        <button id="signupBtn" type="button" class="ghost">Sign Up</button>
+      </div>
+      <button id="googleBtn" type="button" class="ghost">Continue with Google</button>
+    </div>
+
+    <div id="appView" class="hidden">
+      <img id="avatarPreview" class="avatar" alt="Profile photo" />
+      <input id="handleInput" type="text" placeholder="Choose unique @handle (e.g. zayan)" />
+      <button id="saveHandleBtn" type="button">Reserve @handle</button>
+      <input id="photoInput" type="file" accept="image/*" />
+      <button id="logoutBtn" type="button" class="ghost">Log Out</button>
+    </div>
+
+    <div id="status" class="status"></div>
+  </div>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
+    import { getAnalytics } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-analytics.js";
+    import {
+      getAuth,
+      onAuthStateChanged,
+      signInWithEmailAndPassword,
+      createUserWithEmailAndPassword,
+      GoogleAuthProvider,
+      signInWithPopup,
+      signOut
+    } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
+    import {
+      getFirestore,
+      doc,
+      getDoc,
+      runTransaction,
+      setDoc
+    } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyBqpBIVh81qrc1Qmqet0rMl5oTO4TJPqU0",
+      authDomain: "mehar-ac850.firebaseapp.com",
+      projectId: "mehar-ac850",
+      storageBucket: "mehar-ac850.firebasestorage.app",
+      messagingSenderId: "837688824986",
+      appId: "1:837688824986:web:a78beb2b7529786354fb23",
+      measurementId: "G-TMC5L1JX3L"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    try { getAnalytics(app); } catch (_) {}
+
+    const auth = getAuth(app);
+    const db = getFirestore(app);
+
+    const authView = document.getElementById("authView");
+    const appView = document.getElementById("appView");
+    const subtitle = document.getElementById("subtitle");
+    const statusEl = document.getElementById("status");
+    const handleInput = document.getElementById("handleInput");
+    const avatarPreview = document.getElementById("avatarPreview");
+
+    function setStatus(msg, type = "") {
+      statusEl.textContent = msg;
+      statusEl.className = `status ${type}`;
+    }
+
+    function compressImageToBase64(file, maxSize = 256, quality = 0.72) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => {
+          const img = new Image();
+          img.onload = () => {
+            const scale = Math.min(maxSize / img.width, maxSize / img.height, 1);
+            const canvas = document.createElement("canvas");
+            canvas.width = Math.round(img.width * scale);
+            canvas.height = Math.round(img.height * scale);
+            canvas.getContext("2d").drawImage(img, 0, 0, canvas.width, canvas.height);
+            resolve(canvas.toDataURL("image/jpeg", quality));
+          };
+          img.onerror = reject;
+          img.src = reader.result;
+        };
+        reader.onerror = reject;
+        reader.readAsDataURL(file);
+      });
+    }
+
+    document.getElementById("loginBtn").onclick = async () => {
+      try {
+        setStatus("Signing in...");
+        const email = document.getElementById("emailInput").value.trim();
+        const pass = document.getElementById("passwordInput").value;
+        await signInWithEmailAndPassword(auth, email, pass);
+      } catch (e) {
+        setStatus(`${e.code}: ${e.message}`, "err");
+      }
+    };
+
+    document.getElementById("signupBtn").onclick = async () => {
+      try {
+        setStatus("Creating account...");
+        const email = document.getElementById("emailInput").value.trim();
+        const pass = document.getElementById("passwordInput").value;
+        await createUserWithEmailAndPassword(auth, email, pass);
+      } catch (e) {
+        setStatus(`${e.code}: ${e.message}`, "err");
+      }
+    };
+
+    document.getElementById("googleBtn").onclick = async () => {
+      try {
+        setStatus("Opening Google sign-in...");
+        const provider = new GoogleAuthProvider();
+        await signInWithPopup(auth, provider);
+      } catch (e) {
+        setStatus(`${e.code}: ${e.message}`, "err");
+      }
+    };
+
+    document.getElementById("saveHandleBtn").onclick = async () => {
+      const user = auth.currentUser;
+      if (!user) return;
+      const clean = handleInput.value.trim().toLowerCase().replace(/[^a-z0-9_]/g, "");
+      if (clean.length < 3) return setStatus("Handle must be at least 3 characters.", "err");
+
+      try {
+        setStatus("Reserving handle...");
+        await runTransaction(db, async (tx) => {
+          const handleRef = doc(db, "handles", clean);
+          const snap = await tx.get(handleRef);
+          if (snap.exists() && snap.data().uid !== user.uid) {
+            throw new Error("Handle already taken.");
+          }
+          tx.set(handleRef, { uid: user.uid });
+          tx.set(doc(db, "users", user.uid), { handle: clean, email: user.email }, { merge: true });
+        });
+        setStatus(`Reserved @${clean}`, "ok");
+      } catch (e) {
+        setStatus(e.message, "err");
+      }
+    };
+
+    document.getElementById("photoInput").onchange = async (ev) => {
+      const user = auth.currentUser;
+      const file = ev.target.files?.[0];
+      if (!user || !file) return;
+      try {
+        const base64 = await compressImageToBase64(file);
+        avatarPreview.src = base64;
+        await setDoc(doc(db, "users", user.uid), { avatarBase64: base64 }, { merge: true });
+        setStatus("Avatar updated.", "ok");
+      } catch (e) {
+        setStatus(e.message, "err");
+      }
+    };
+
+    document.getElementById("logoutBtn").onclick = () => signOut(auth);
+
+    onAuthStateChanged(auth, async (user) => {
+      if (!user) {
+        authView.classList.remove("hidden");
+        appView.classList.add("hidden");
+        subtitle.textContent = "Sign in or create your account";
+        return;
+      }
+      authView.classList.add("hidden");
+      appView.classList.remove("hidden");
+      subtitle.textContent = user.email || "Signed in";
+
+      try {
+        const snap = await getDoc(doc(db, "users", user.uid));
+        if (snap.exists()) {
+          if (snap.data().handle) handleInput.value = snap.data().handle;
+          if (snap.data().avatarBase64) avatarPreview.src = snap.data().avatarBase64;
+        }
+      } catch (_) {}
+    });
+  </script>
+</body>
+</html>
