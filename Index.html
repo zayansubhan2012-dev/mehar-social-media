@@ -1,0 +1,904 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#07090e" />
+  <title>Mehar</title>
+  <link rel="manifest" href="/manifest.json" />
+  <link rel="icon" type="image/jpeg" href="/mehar-logo.jpeg?v=4" />
+  <link rel="apple-touch-icon" href="/mehar-logo.jpeg?v=4" />
+  <style>
+    :root {
+      --bg: #07090e;
+      --surface: #0e131f;
+      --surface-2: #151c2d;
+      --border: rgba(255, 255, 255, 0.1);
+      --text: #f3f6fc;
+      --muted: #9aa6bd;
+      --accent: #38bdf8;
+      --accent-2: #a855f7;
+      --danger: #fb7185;
+      --nav-h: 64px;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      height: 100%;
+      background: var(--bg);
+      color: var(--text);
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    .app-shell {
+      min-height: 100dvh;
+      max-width: 540px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      background: var(--bg);
+      border-left: 1px solid var(--border);
+      border-right: 1px solid var(--border);
+    }
+
+    /* Top Bar */
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 30;
+      height: 60px;
+      padding: 0 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: rgba(7, 9, 14, 0.86);
+      backdrop-filter: blur(14px);
+      border-bottom: 1px solid var(--border);
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 800;
+      font-size: 18px;
+      letter-spacing: 0.3px;
+    }
+    .brand-logo {
+      width: 34px;
+      height: 34px;
+      border-radius: 10px;
+      object-fit: cover;
+      border: 1px solid rgba(56, 189, 248, 0.45);
+      background: var(--surface-2);
+    }
+    .top-actions { display: flex; gap: 8px; }
+    .icon-btn {
+      height: 36px;
+      padding: 0 12px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .icon-btn.primary {
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+      border: 0;
+      color: #05070c;
+    }
+
+    /* Main Views */
+    .main-view {
+      flex: 1;
+      padding-bottom: calc(var(--nav-h) + 14px);
+      overflow-y: auto;
+    }
+    .view { display: none; }
+    .view.active { display: block; }
+
+    /* Stories */
+    .stories {
+      display: flex;
+      gap: 12px;
+      padding: 12px 14px;
+      overflow-x: auto;
+      scrollbar-width: none;
+      border-bottom: 1px solid var(--border);
+    }
+    .stories::-webkit-scrollbar { display: none; }
+    .story {
+      flex: 0 0 auto;
+      width: 68px;
+      text-align: center;
+      font-size: 11px;
+      color: var(--muted);
+    }
+    .story-ring {
+      width: 60px;
+      height: 60px;
+      margin: 0 auto 5px;
+      padding: 2px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+    }
+    .story-ring img {
+      width: 100%;
+      height: 100%;
+      border-radius: 50%;
+      object-fit: cover;
+      border: 2px solid var(--bg);
+    }
+
+    /* Feed Cards */
+    .feed-list { padding: 12px 14px; display: grid; gap: 14px; }
+    .post-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      overflow: hidden;
+    }
+    .post-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 10px 12px;
+    }
+    .user-row { display: flex; align-items: center; gap: 10px; }
+    .avatar {
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      object-fit: cover;
+      background: var(--surface-2);
+    }
+    .post-media {
+      width: 100%;
+      max-height: 440px;
+      object-fit: cover;
+      display: block;
+      background: #05070c;
+    }
+    .post-body { padding: 10px 12px 14px; }
+    .post-btns { display: flex; gap: 12px; margin-bottom: 8px; }
+    .ghost-btn {
+      background: var(--surface-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 6px 12px;
+      font-size: 13px;
+      cursor: pointer;
+    }
+    .caption { font-size: 14px; line-height: 1.45; color: var(--text); }
+    .muted { color: var(--muted); font-size: 12px; }
+
+    /* Professional Reels */
+    .reels-stage {
+      position: relative;
+      height: calc(100dvh - 60px - var(--nav-h));
+      background: #04060a;
+      overflow: hidden;
+    }
+    .reels-track {
+      height: 100%;
+      overflow-y: scroll;
+      scroll-snap-type: y mandatory;
+      scrollbar-width: none;
+    }
+    .reels-track::-webkit-scrollbar { display: none; }
+    .reel-slide {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      scroll-snap-align: start;
+      scroll-snap-stop: always;
+      overflow: hidden;
+      background: #070a12;
+    }
+    .reel-media {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+    .reel-scrim {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      background:
+        linear-gradient(to top, rgba(0,0,0,0.82) 0%, rgba(0,0,0,0) 44%),
+        linear-gradient(to bottom, rgba(0,0,0,0.38) 0%, rgba(0,0,0,0) 22%);
+    }
+    .reel-badge-top {
+      position: absolute;
+      top: 14px;
+      left: 14px;
+      padding: 5px 10px;
+      border-radius: 999px;
+      background: rgba(7, 9, 14, 0.65);
+      border: 1px solid var(--border);
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.4px;
+      z-index: 4;
+    }
+    .reel-info {
+      position: absolute;
+      left: 14px;
+      right: 78px;
+      bottom: 22px;
+      z-index: 4;
+    }
+    .reel-author {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 7px;
+      font-weight: 700;
+      font-size: 14px;
+    }
+    .follow-pill {
+      padding: 3px 9px;
+      border-radius: 999px;
+      border: 1px solid rgba(255,255,255,0.45);
+      background: transparent;
+      color: #fff;
+      font-size: 11px;
+      cursor: pointer;
+    }
+    .follow-pill.following {
+      background: var(--accent);
+      color: #05070c;
+      border-color: transparent;
+    }
+    .reel-caption { font-size: 13px; line-height: 1.38; margin-bottom: 8px; }
+    .reel-sound {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 11px;
+      border-radius: 999px;
+      background: rgba(255,255,255,0.14);
+      backdrop-filter: blur(8px);
+      font-size: 12px;
+    }
+    .reel-rail {
+      position: absolute;
+      right: 12px;
+      bottom: 26px;
+      z-index: 5;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 13px;
+    }
+    .rail-btn {
+      width: 48px;
+      height: 48px;
+      border-radius: 50%;
+      border: 1px solid rgba(255,255,255,0.14);
+      background: rgba(10, 15, 26, 0.68);
+      backdrop-filter: blur(8px);
+      color: #fff;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      font-size: 17px;
+      line-height: 1;
+    }
+    .rail-btn small { font-size: 10px; margin-top: 3px; color: #e2e8f0; }
+    .rail-btn.liked { color: var(--danger); border-color: rgba(251,113,133,0.5); }
+    .reel-bar {
+      position: absolute;
+      left: 0; right: 0; bottom: 0;
+      height: 3px;
+      background: rgba(255,255,255,0.22);
+      z-index: 6;
+    }
+    .reel-bar > i {
+      display: block;
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, var(--accent), var(--accent-2));
+    }
+    .burst-heart {
+      position: absolute;
+      left: 50%; top: 50%;
+      transform: translate(-50%, -50%) scale(0.4);
+      font-size: 84px;
+      opacity: 0;
+      pointer-events: none;
+      z-index: 7;
+      transition: transform 0.25s ease, opacity 0.35s ease;
+    }
+    .burst-heart.pop { opacity: 1; transform: translate(-50%, -50%) scale(1.12); }
+
+    /* Profile */
+    .profile-box { padding: 18px 14px; display: grid; gap: 14px; }
+    .profile-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 16px;
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+    .profile-card img { width: 68px; height: 68px; border-radius: 18px; object-fit: cover; }
+
+    /* Bottom Nav */
+    .bottom-nav {
+      position: fixed;
+      bottom: 0;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 100%;
+      max-width: 540px;
+      height: var(--nav-h);
+      background: rgba(7, 9, 14, 0.92);
+      backdrop-filter: blur(14px);
+      border-top: 1px solid var(--border);
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      z-index: 40;
+    }
+    .nav-btn {
+      border: 0;
+      background: transparent;
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 3px;
+    }
+    .nav-btn.active { color: var(--accent); }
+
+    /* Modal & Drawer */
+    .overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.72);
+      display: none;
+      align-items: flex-end;
+      justify-content: center;
+      z-index: 60;
+    }
+    .overlay.open { display: flex; }
+    .sheet {
+      width: 100%;
+      max-width: 540px;
+      max-height: 82dvh;
+      background: var(--surface);
+      border-top-left-radius: 20px;
+      border-top-right-radius: 20px;
+      border: 1px solid var(--border);
+      padding: 16px;
+      overflow-y: auto;
+      display: grid;
+      gap: 12px;
+    }
+    .field, select, textarea {
+      width: 100%;
+      padding: 11px 12px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text);
+      font-size: 14px;
+    }
+    .comment-item {
+      padding: 9px 11px;
+      border-radius: 12px;
+      background: var(--surface-2);
+      font-size: 13px;
+    }
+    .toast {
+      position: fixed;
+      top: 70px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 8px 14px;
+      border-radius: 999px;
+      font-size: 12px;
+      z-index: 80;
+      display: none;
+    }
+    .toast.show { display: block; }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="brand">
+        <img class="brand-logo" data-logo src="/mehar-logo.jpeg?v=4" alt="Mehar Logo" />
+        <span>Mehar</span>
+      </div>
+      <div class="top-actions">
+        <button id="installBtn" class="icon-btn" type="button" hidden>Install</button>
+        <button id="openCreateBtn" class="icon-btn primary" type="button">+ Create</button>
+      </div>
+    </header>
+
+    <main class="main-view">
+      <!-- Feed View -->
+      <section id="view-feed" class="view active">
+        <div id="storiesRow" class="stories"></div>
+        <div id="feedList" class="feed-list"></div>
+      </section>
+
+      <!-- Reels View -->
+      <section id="view-reels" class="view">
+        <div class="reels-stage">
+          <div id="reelsTrack" class="reels-track"></div>
+        </div>
+      </section>
+
+      <!-- Profile View -->
+      <section id="view-profile" class="view">
+        <div class="profile-box">
+          <div class="profile-card">
+            <img data-logo src="/mehar-logo.jpeg?v=4" alt="Profile Logo" />
+            <div>
+              <h2 style="font-size:18px;">@zayansubhan2012</h2>
+              <p class="muted" style="margin-top:4px;">Mehar Social PWA • Vertical Reels & Community</p>
+              <p id="statsLine" class="muted" style="margin-top:6px;"></p>
+            </div>
+          </div>
+          <button id="resetDemoBtn" class="ghost-btn" type="button">Reset Demo Data</button>
+        </div>
+      </section>
+    </main>
+
+    <nav class="bottom-nav">
+      <button class="nav-btn active" data-view="feed" type="button">🏠<span>Feed</span></button>
+      <button class="nav-btn" data-view="reels" type="button">🎬<span>Reels</span></button>
+      <button class="nav-btn" data-view="profile" type="button">👤<span>Profile</span></button>
+    </nav>
+  </div>
+
+  <!-- Create Post / Reel Modal -->
+  <div id="createOverlay" class="overlay">
+    <div class="sheet">
+      <div style="display:flex;justify-content:space-between;align-items:center;">
+        <strong>Create on Mehar</strong>
+        <button id="closeCreateBtn" class="ghost-btn" type="button">Close</button>
+      </div>
+      <select id="createType">
+        <option value="reel">Reel (Vertical Video / Poster)</option>
+        <option value="post">Feed Post</option>
+      </select>
+      <input id="createCaption" class="field" type="text" placeholder="Write caption..." />
+      <input id="createSound" class="field" type="text" placeholder="Audio name (e.g. Neon Drift • Mehar)" />
+      <input id="createUrl" class="field" type="url" placeholder="Optional MP4 video or image URL" />
+      <input id="createFile" class="field" type="file" accept="video/*,image/*" />
+      <button id="submitCreateBtn" class="icon-btn primary" type="button" style="height:42px;">Publish</button>
+    </div>
+  </div>
+
+  <!-- Comments Sheet -->
+  <div id="commentOverlay" class="overlay">
+    <div class="sheet">
+      <div style="display:flex;justify-content:space-between;align-items:center;">
+        <strong>Comments</strong>
+        <button id="closeCommentBtn" class="ghost-btn" type="button">Close</button>
+      </div>
+      <div id="commentList" style="display:grid;gap:8px;"></div>
+      <div style="display:flex;gap:8px;">
+        <input id="commentInput" class="field" type="text" placeholder="Add a comment..." />
+        <button id="sendCommentBtn" class="icon-btn primary" type="button">Send</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast"></div>
+
+  <script>
+    (() => {
+      const LOGO = "/mehar-logo.jpeg?v=4";
+      const STORE_KEY = "mehar_state_v1";
+      let deferredPrompt = null;
+      let globalMuted = true;
+      let activeCommentTarget = null;
+
+      const DEFAULT_STATE = {
+        posts: [
+          {
+            id: "p1",
+            user: "@zayansubhan2012",
+            caption: "Mehar PWA live on Vercel with updated logo fallback.",
+            media: LOGO,
+            likes: 42,
+            liked: false,
+            comments: ["Clean UI!", "Logo finally fixed."]
+          }
+        ],
+        reels: [
+          {
+            id: "r1",
+            user: "@zayansubhan2012",
+            caption: "Swipe up for next reel • Double tap to like.",
+            audio: "Original Sound • Mehar Studio",
+            videoUrl: "",
+            poster: LOGO,
+            likes: 184,
+            liked: false,
+            following: false,
+            comments: ["Fire edit!", "Smooth scroll."]
+          },
+          {
+            id: "r2",
+            user: "@meharofficial",
+            caption: "Neon night drive edits coming soon to Mehar Reels.",
+            audio: "Midnight Synth • Remix",
+            videoUrl: "",
+            poster: LOGO,
+            likes: 319,
+            liked: false,
+            following: true,
+            comments: ["Waiting for part 2."]
+          }
+        ]
+      };
+
+      const loadState = () => {
+        try {
+          const raw = localStorage.getItem(STORE_KEY);
+          return raw ? JSON.parse(raw) : structuredClone(DEFAULT_STATE);
+        } catch {
+          return structuredClone(DEFAULT_STATE);
+        }
+      };
+
+      let state = loadState();
+      const saveState = () => {
+        try { localStorage.setItem(STORE_KEY, JSON.stringify(state)); } catch {}
+      };
+
+      const showToast = (msg) => {
+        const el = document.getElementById("toast");
+        el.textContent = msg;
+        el.classList.add("show");
+        clearTimeout(showToast._t);
+        showToast._t = setTimeout(() => el.classList.remove("show"), 1900);
+      };
+
+      const applyImageFallbacks = (root = document) => {
+        root.querySelectorAll("img").forEach((img) => {
+          img.addEventListener("error", () => {
+            if (!img.src.includes("mehar-logo.jpeg")) img.src = LOGO;
+          }, { once: true });
+        });
+      };
+
+      const renderStories = () => {
+        const users = ["Your Story", "@mehar", "@drift", "@studio", "@reels", "@pk"];
+        document.getElementById("storiesRow").innerHTML = users.map((u) => `
+          <div class="story">
+            <div class="story-ring"><img src="${LOGO}" alt="${u}" /></div>
+            <span>${u}</span>
+          </div>
+        `).join("");
+      };
+
+      const renderFeed = () => {
+        const box = document.getElementById("feedList");
+        box.innerHTML = state.posts.map((p) => `
+          <article class="post-card">
+            <div class="post-head">
+              <div class="user-row">
+                <img class="avatar" src="${LOGO}" alt="${p.user}" />
+                <strong>${p.user}</strong>
+              </div>
+              <span class="muted">Mehar</span>
+            </div>
+            <img class="post-media" src="${p.media || LOGO}" alt="Post" />
+            <div class="post-body">
+              <div class="post-btns">
+                <button class="ghost-btn" data-post-like="${p.id}">${p.liked ? "♥" : "♡"} ${p.likes}</button>
+                <button class="ghost-btn" data-comment-open="posts:${p.id}">💬 ${p.comments.length}</button>
+              </div>
+              <p class="caption"><strong>${p.user}</strong> ${p.caption}</p>
+            </div>
+          </article>
+        `).join("");
+
+        box.querySelectorAll("[data-post-like]").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            const p = state.posts.find((x) => x.id === btn.dataset.postLike);
+            if (!p) return;
+            p.liked = !p.liked;
+            p.likes += p.liked ? 1 : -1;
+            saveState();
+            renderFeed();
+          });
+        });
+
+        applyImageFallbacks(box);
+      };
+
+      let reelObserver = null;
+
+      const renderReels = () => {
+        const track = document.getElementById("reelsTrack");
+        track.innerHTML = state.reels.map((r, idx) => `
+          <article class="reel-slide" data-reel-id="${r.id}">
+            ${
+              r.videoUrl
+                ? `<video class="reel-media" src="${r.videoUrl}" poster="${r.poster || LOGO}" playsinline loop muted preload="metadata"></video>`
+                : `<img class="reel-media" src="${r.poster || LOGO}" alt="${r.user} reel" />`
+            }
+            <div class="reel-scrim"></div>
+            <div class="reel-badge-top">REEL #${idx + 1} • HD</div>
+            <div class="burst-heart">❤️</div>
+
+            <div class="reel-info">
+              <div class="reel-author">
+                <img class="avatar" src="${LOGO}" alt="${r.user}" />
+                <span>${r.user}</span>
+                <button class="follow-pill ${r.following ? "following" : ""}" data-follow="${r.id}" type="button">
+                  ${r.following ? "Following" : "Follow"}
+                </button>
+              </div>
+              <p class="reel-caption">${r.caption}</p>
+              <div class="reel-sound">♪ ${r.audio || "Original Sound • Mehar"}</div>
+            </div>
+
+            <div class="reel-rail">
+              <button class="rail-btn ${r.liked ? "liked" : ""}" data-reel-like="${r.id}" type="button">
+                ${r.liked ? "♥" : "♡"}<small>${r.likes}</small>
+              </button>
+              <button class="rail-btn" data-comment-open="reels:${r.id}" type="button">
+                💬<small>${r.comments.length}</small>
+              </button>
+              <button class="rail-btn" data-mute-toggle type="button">
+                ${globalMuted ? "🔇" : "🔊"}<small>Audio</small>
+              </button>
+              <button class="rail-btn" data-share-reel="${r.id}" type="button">
+                ↗<small>Share</small>
+              </button>
+            </div>
+
+            <div class="reel-bar"><i></i></div>
+          </article>
+        `).join("");
+
+        applyImageFallbacks(track);
+
+        track.querySelectorAll(".reel-slide").forEach((slide) => {
+          const id = slide.dataset.reelId;
+          const reel = state.reels.find((x) => x.id === id);
+          const video = slide.querySelector("video");
+          const bar = slide.querySelector(".reel-bar > i");
+          const burst = slide.querySelector(".burst-heart");
+          let lastTap = 0;
+
+          const likeReel = (force = false) => {
+            if (!reel) return;
+            if (force && reel.liked) return;
+            reel.liked = force ? true : !reel.liked;
+            reel.likes += reel.liked ? 1 : -1;
+            saveState();
+            renderReels();
+          };
+
+          slide.addEventListener("click", (e) => {
+            if (e.target.closest(".reel-rail, .follow-pill")) return;
+            const now = Date.now();
+            if (now - lastTap < 280) {
+              likeReel(true);
+              burst.classList.add("pop");
+              setTimeout(() => burst.classList.remove("pop"), 520);
+            } else if (video) {
+              video.paused ? video.play().catch(() => {}) : video.pause();
+            }
+            lastTap = now;
+          });
+
+          slide.querySelector("[data-reel-like]")?.addEventListener("click", () => likeReel(false));
+
+          slide.querySelector("[data-follow]")?.addEventListener("click", () => {
+            reel.following = !reel.following;
+            saveState();
+            showToast(reel.following ? `Following ${reel.user}` : `Unfollowed ${reel.user}`);
+            renderReels();
+          });
+
+          slide.querySelector("[data-mute-toggle]")?.addEventListener("click", () => {
+            globalMuted = !globalMuted;
+            track.querySelectorAll("video").forEach((v) => { v.muted = globalMuted; });
+            showToast(globalMuted ? "Muted" : "Sound On");
+            renderReels();
+          });
+
+          slide.querySelector("[data-share-reel]")?.addEventListener("click", async () => {
+            const url = location.href;
+            if (navigator.share) {
+              try { await navigator.share({ title: "Mehar Reel", url }); } catch {}
+            } else if (navigator.clipboard) {
+              navigator.clipboard.writeText(url).catch(() => {});
+              showToast("Link copied");
+            }
+          });
+
+          if (video && bar) {
+            video.addEventListener("timeupdate", () => {
+              if (!video.duration) return;
+              bar.style.width = `${(video.currentTime / video.duration) * 100}%`;
+            });
+          }
+        });
+
+        if (reelObserver) reelObserver.disconnect();
+        reelObserver = new IntersectionObserver((entries) => {
+          entries.forEach((entry) => {
+            const v = entry.target.querySelector("video");
+            if (!v) return;
+            if (entry.isIntersecting && entry.intersectionRatio >= 0.65) {
+              v.muted = globalMuted;
+              v.play().catch(() => {});
+            } else {
+              v.pause();
+            }
+          });
+        }, { root: track, threshold: [0.65] });
+
+        track.querySelectorAll(".reel-slide").forEach((s) => reelObserver.observe(s));
+      };
+
+      const renderProfile = () => {
+        document.getElementById("statsLine").textContent =
+          `${state.posts.length} Posts • ${state.reels.length} Reels`;
+      };
+
+      // Navigation
+      document.querySelectorAll(".nav-btn").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const target = btn.dataset.view;
+          document.querySelectorAll(".nav-btn").forEach((b) => b.classList.toggle("active", b === btn));
+          document.querySelectorAll(".view").forEach((v) => v.classList.toggle("active", v.id === `view-${target}`));
+          if (target !== "reels") {
+            document.querySelectorAll("#reelsTrack video").forEach((v) => v.pause());
+          }
+        });
+      });
+
+      // Create Modal
+      const createOverlay = document.getElementById("createOverlay");
+      document.getElementById("openCreateBtn").addEventListener("click", () => createOverlay.classList.add("open"));
+      document.getElementById("closeCreateBtn").addEventListener("click", () => createOverlay.classList.remove("open"));
+
+      document.getElementById("submitCreateBtn").addEventListener("click", () => {
+        const type = document.getElementById("createType").value;
+        const caption = document.getElementById("createCaption").value.trim() || "New on Mehar.";
+        const audio = document.getElementById("createSound").value.trim() || "Original Sound • Mehar";
+        const urlInput = document.getElementById("createUrl").value.trim();
+        const file = document.getElementById("createFile").files[0];
+        const objectUrl = file ? URL.createObjectURL(file) : urlInput;
+
+        if (type === "reel") {
+          state.reels.unshift({
+            id: `r_${Date.now()}`,
+            user: "@zayansubhan2012",
+            caption,
+            audio,
+            videoUrl: file && file.type.startsWith("video/") ? objectUrl : (urlInput.endsWith(".mp4") ? urlInput : ""),
+            poster: objectUrl || LOGO,
+            likes: 1,
+            liked: false,
+            following: false,
+            comments: []
+          });
+          saveState();
+          renderReels();
+          renderProfile();
+          document.querySelector('.nav-btn[data-view="reels"]').click();
+          showToast("Reel published");
+        } else {
+          state.posts.unshift({
+            id: `p_${Date.now()}`,
+            user: "@zayansubhan2012",
+            caption,
+            media: objectUrl || LOGO,
+            likes: 1,
+            liked: false,
+            comments: []
+          });
+          saveState();
+          renderFeed();
+          renderProfile();
+          document.querySelector('.nav-btn[data-view="feed"]').click();
+          showToast("Post published");
+        }
+
+        document.getElementById("createCaption").value = "";
+        document.getElementById("createUrl").value = "";
+        document.getElementById("createFile").value = "";
+        createOverlay.classList.remove("open");
+      });
+
+      // Comments Drawer
+      const commentOverlay = document.getElementById("commentOverlay");
+      const openComments = (key) => {
+        activeCommentTarget = key;
+        const [group, id] = key.split(":");
+        const item = (state[group] || []).find((x) => x.id === id);
+        const list = document.getElementById("commentList");
+        list.innerHTML = (item?.comments || []).length
+          ? item.comments.map((c) => `<div class="comment-item">${c}</div>`).join("")
+          : `<p class="muted">No comments yet.</p>`;
+        commentOverlay.classList.add("open");
+      };
+
+      document.addEventListener("click", (e) => {
+        const trigger = e.target.closest("[data-comment-open]");
+        if (trigger) openComments(trigger.dataset.commentOpen);
+      });
+      document.getElementById("closeCommentBtn").addEventListener("click", () => commentOverlay.classList.remove("open"));
+      document.getElementById("sendCommentBtn").addEventListener("click", () => {
+        if (!activeCommentTarget) return;
+        const input = document.getElementById("commentInput");
+        const text = input.value.trim();
+        if (!text) return;
+        const [group, id] = activeCommentTarget.split(":");
+        const item = (state[group] || []).find((x) => x.id === id);
+        if (!item) return;
+        item.comments.push(text);
+        input.value = "";
+        saveState();
+        openComments(activeCommentTarget);
+        renderFeed();
+        renderReels();
+      });
+
+      // Reset Demo
+      document.getElementById("resetDemoBtn").addEventListener("click", () => {
+        localStorage.removeItem(STORE_KEY);
+        state = structuredClone(DEFAULT_STATE);
+        renderFeed();
+        renderReels();
+        renderProfile();
+        showToast("Demo data reset");
+      });
+
+      // PWA Install Prompt
+      window.addEventListener("beforeinstallprompt", (e) => {
+        e.preventDefault();
+        deferredPrompt = e;
+        const btn = document.getElementById("installBtn");
+        btn.hidden = false;
+        btn.addEventListener("click", async () => {
+          deferredPrompt.prompt();
+          await deferredPrompt.userChoice;
+          deferredPrompt = null;
+          btn.hidden = true;
+        }, { once: true });
+      });
+
+      // Service Worker
+      if ("serviceWorker" in navigator) {
+        window.addEventListener("load", () => {
+          navigator.serviceWorker.register("/sw.js").catch(() => {});
+        });
+      }
+
+      applyImageFallbacks();
+      renderStories();
+      renderFeed();
+      renderReels();
+      renderProfile();
+    })();
+  </script>
+</body>
+</html>
